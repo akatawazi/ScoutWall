@@ -61,6 +61,13 @@ public class FileAreaRules
             return FileArea.ProgramFiles;
         if (IsInside(path, ProgramDataFolder))
             return FileArea.AppData;
+
+        // Dot-folders hold program state wherever they are, not only in the profile: a project's .chrome-profile
+        // (browser automation), .venv, .git or .cache under C:\AI or Documents churns constantly and isn't the owner's
+        // own files.
+        if (IsInsideDotFolder(path))
+            return FileArea.AppData;
+
         if (MyFolders.Any(folder => IsInside(path, folder)))
             return FileArea.MyFiles;
 
@@ -99,6 +106,24 @@ public class FileAreaRules
         "System Volume Information", "Recovery", "PerfLogs", "Boot", "Config.Msi", "MSOCache", "Intel", "AMD", "NVIDIA",
         "inetpub", "OneDriveTemp", "ESD", "Windows.old", "$WINDOWS.~BT", "$WinREAgent", "Documents and Settings", "ProgramData", "Drivers"
     };
+
+    /// <summary>
+    /// Whether any folder on the path (not the file name itself) starts with a dot.
+    /// </summary>
+    public static bool IsInsideDotFolder(string path)
+    {
+        var lastSeparator = path.LastIndexOf('\\');
+        if (lastSeparator < 0)
+            return false;
+
+        foreach (var segment in path[..lastSeparator].Split('\\'))
+        {
+            if (segment.Length > 1 && segment[0] == '.' && segment != "..")
+                return true;
+        }
+
+        return false;
+    }
 
     public static bool IsInside(string path, string folder)
     {

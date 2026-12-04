@@ -14,7 +14,7 @@ namespace ScoutWall.Sensor.Workers;
 public class AnalystWorker : SensorWorker
 {
     private const string VerdictCursorKey = "analyst_last_verdict_id";
-    private const string EscalationRule = "AnalystEscalation";
+    private const string EscalationRule = AnalystTools.AnalystEscalationRule;
     private const string BaselineCaseKey = "baseline-profile";
 
     public AnalystWorker(SensorRuntime sensorRuntime, ILogger<AnalystWorker> logger) : base(sensorRuntime, logger)

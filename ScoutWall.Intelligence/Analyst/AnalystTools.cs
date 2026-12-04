@@ -15,6 +15,11 @@ public class AnalystTools
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = false };
 
+    /// <summary>
+    /// The rule name of alerts the analyst raises itself when it concludes something needs the owner.
+    /// </summary>
+    public const string AnalystEscalationRule = "AnalystEscalation";
+
     private readonly DataContext dataContext;
 
     public AnalystTools(DataContext dataContext)
@@ -239,17 +244,24 @@ public class AnalystTools
 
     private async Task<object> GetRelatedAlerts(string programPath, string ipAddress)
     {
+        // The analyst's own escalations are left out: they are earlier conclusions (get_prior_assessments has them),
+        // and feeding them back as alerts let one wrong verdict confirm itself every hour.
         var since = DateTime.UtcNow.AddDays(-7);
         var alerts = await dataContext.Alerts.AsNoTracking()
-            .Where(alert => alert.LastSeenAt >= since
+            .Where(alert => alert.LastSeenAt >= since && alert.RuleName != AnalystEscalationRule
                 && ((ipAddress != string.Empty && (alert.SourceIp == ipAddress || alert.DestinationIp == ipAddress))
                     || (programPath != string.Empty && alert.ProcessPath == programPath)))
             .OrderByDescending(alert => alert.LastSeenAt)
             .Take(20)
             .ToListAsync();
 
+        // Say how each alert is related. A browser or other busy program does many unrelated things at once, so an
+        // alert that only shares the program is a separate event, not evidence about this connection.
         return alerts.Select(alert => new
         {
+            relation = ipAddress != string.Empty && (alert.SourceIp == ipAddress || alert.DestinationIp == ipAddress)
+                ? "same address as this case"
+                : "same program only: a separate event, not evidence about this case's traffic",
             alert.RuleName,
             severity = alert.Severity.ToString(),
             status = alert.Status.ToString(),

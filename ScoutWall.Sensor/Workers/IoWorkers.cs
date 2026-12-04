@@ -328,10 +328,13 @@ public class FileActivityWorker : SensorWorker
         }
 
         // One program changing a large number of personal files, or deleting a good number of documents, photos and
-        // music. Program files and logs inside personal folders (a portable app, a game in Documents) don't count.
+        // music. Program files and logs inside personal folders (a portable app, a game in Documents) don't count, and
+        // neither do files arriving: a download or save lands by renaming "x.pdf.crdownload" or "guid.tmp" to its
+        // final name, which adds a file rather than changing one the owner had.
         var personalChanges = recent
             .Where(entry => areaRules.Classify(entry.Change.Path) == FileArea.MyFiles
                 && FileKinds.Classify(entry.Change.Path) != FileKind.Routine
+                && !IsArrival(entry.Change)
                 && !BuildFragments.Any(fragment => entry.Change.Path.Contains(fragment, StringComparison.OrdinalIgnoreCase)))
             .GroupBy(entry => entry.ImagePath ?? string.Empty, StringComparer.OrdinalIgnoreCase);
         foreach (var group in personalChanges)
@@ -361,6 +364,20 @@ public class FileActivityWorker : SensorWorker
                 "Copying, moving or syncing a folder does this too; if you weren't doing that, look at the I/O page and check the Recycle Bin.",
                 programName, program, now, new { files, dataFiles, folders, deleted, dataDeleted, away });
         }
+    }
+
+    /// <summary>
+    /// A finished download or save taking its final name: renamed from a working file (.crdownload, .tmp, .part).
+    /// </summary>
+    private static bool IsArrival(JournalChange change)
+    {
+        // Extensionless names count as transient for saves, but not here: they could be the owner's own files.
+        if (change.Kind != FileChangeKind.Renamed || change.OldPath == null)
+            return false;
+
+        var oldExtension = Path.GetExtension(change.OldPath);
+        return oldExtension.Length > 0 && FileChange.TransientExtensions.Contains(oldExtension)
+            && !FileChange.TransientExtensions.Contains(Path.GetExtension(change.Path));
     }
 
     /// <summary>

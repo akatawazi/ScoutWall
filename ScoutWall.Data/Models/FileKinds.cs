@@ -62,6 +62,8 @@ public static class FileKinds
         ".msi", ".msp", ".msu", ".cab", ".rbf", ".rbs", ".nupkg",
         // Logs, traces, dumps, prefetch and caches
         ".log", ".etl", ".evtx", ".dmp", ".pf", ".cache", ".tmp", ".temp", ".lock",
+        // Downloads still in progress (Chrome and Edge, Firefox, Opera, Safari-style); the finished file is judged by its own name
+        ".crdownload", ".part", ".partial", ".download", ".opdownload",
         // Database working files
         ".db-wal", ".db-shm", ".db-journal", ".sqlite-wal", ".sqlite-shm", ".ldb", ".jfm", ".edb", ".chk"
     };
